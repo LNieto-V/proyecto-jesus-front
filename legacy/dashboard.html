@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Dashboard</title>
+  <link rel="stylesheet" href="./css/styles.css"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+</head>
+<body>
+<header class="navbar">
+  <div class="brand"><div class="brand-badge">E</div><div>ESSMAR • SIGVI</div></div>
+  <nav class="nav-links">
+    <a href="./index.html">🏠 Inicio</a>
+    <a href="./fugas_nuevo.html">➕ Fuga</a>
+    <a href="./presiones_nuevo.html">🧭 Presión</a>
+    <button id="themeToggle" class="btn">🌙 Oscuro</button>
+  </nav>
+</header>
+
+<main class="container">
+  <div class="kpi-grid">
+    <div class="card"><div class="kpi-title">Fugas (total)</div><div class="kpi-value" id="k_leaks_total">—</div></div>
+    <div class="card"><div class="kpi-title">Presiones (total)</div><div class="kpi-value" id="k_press_total">—</div></div>
+    <div class="card"><div class="kpi-title">Última fuga</div><div class="kpi-value" id="k_last_leak">—</div></div>
+    <div class="card"><div class="kpi-title">Última presión</div><div class="kpi-value" id="k_last_press">—</div></div>
+  </div>
+
+  <div class="card">
+    <h3>Mapa GIS</h3>
+    <div class="small">Fugas: rojo • Presiones: azul</div>
+    <div id="map" class="map" style="margin-top:10px"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+      <button class="btn" id="btnReload">🔄 Recargar</button>
+      <a class="btn" id="btnLeaksXlsx" target="_blank">⬇️ Excel fugas</a>
+      <a class="btn" id="btnPressXlsx" target="_blank">⬇️ Excel presiones</a>
+    </div>
+  </div>
+</main>
+
+<script src="./js/config.js"></script>
+<script src="./js/theme.js"></script>
+<script src="./js/api.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+const API = (window.__ESSMAR_CONFIG__ && window.__ESSMAR_CONFIG__.API_BASE_URL) || "http://127.0.0.1:8000";
+const map = L.map("map").setView([11.24, -74.20], 12);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
+const leakLayer = L.layerGroup().addTo(map);
+const pressLayer = L.layerGroup().addTo(map);
+
+btnLeaksXlsx.href = API + "/leaks/export/xlsx";
+btnPressXlsx.href = API + "/pressures/export/xlsx";
+
+async function load(){
+  const k = await apiGet("/dashboard/kpis");
+  k_leaks_total.textContent = k.leaks_total;
+  k_press_total.textContent = k.pressures_total;
+  k_last_leak.textContent = k.recent_leaks.length ? "#" + k.recent_leaks[0].id : "—";
+  k_last_press.textContent = k.recent_pressures.length ? "#" + k.recent_pressures[0].id : "—";
+
+  const data = await apiGet("/dashboard/map-data");
+  leakLayer.clearLayers();
+  pressLayer.clearLayers();
+
+  data.leaks.forEach(l => {
+    const m = L.circleMarker([l.lat, l.lng], { radius: 8, color: "#ef4444" }).addTo(leakLayer);
+    m.bindPopup(`<b>Fuga #${l.id}</b><br>${l.address}<br><b>Estado:</b> ${l.status}`);
+  });
+
+  data.pressures.forEach(p => {
+    const m = L.circleMarker([p.lat, p.lng], { radius: 7, color: "#3b82f6" }).addTo(pressLayer);
+    m.bindPopup(`<b>Presión #${p.id}</b><br><b>Valor:</b> ${p.value}<br><b>Hidrante:</b> ${p.hydrant_id}`);
+  });
+}
+
+btnReload.addEventListener("click", load);
+load();
+</script>
+</body>
+</html>

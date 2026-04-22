@@ -1,0 +1,34 @@
+:root {
+  /* Water company theme */
+  --bg: #f4f9f9;          /* soft organic bluish white */
+  --text: #1e293b;        /* dark slate */
+  --muted: #64748b;       /* slate */
+  --stroke: #e0e7ff;      /* light indigo/blue stroke */
+  --card: #ffffff;
+  --card2: #f8fafc;
+  --primary: #0284c7;     /* water blue */
+  --accent: #0ea5e9;      /* light water blue */
+  --success: #10b981;     /* emerald green */
+  --danger: #ef4444;      /* red */
+  
+  --shadow: 0 4px 6px -1px rgb(2 132 199 / 0.1), 0 2px 4px -2px rgb(2 132 199 / 0.1);
+  --shadow2: 0 1px 3px 0 rgb(2 132 199 / 0.1), 0 1px 2px -1px rgb(2 132 199 / 0.1);
+  --radius: 8px;
+  --radius2: 6px;
+  --nav-bg: #0284c7;      /* water blue */
+  --nav-text: #ffffff;
+}
+body.dark {
+  --bg: #0b1120;          /* Deep space blue */
+  --text: #f1f5f9;        /* lighter white */
+  --muted: #94a3b8;
+  --stroke: #1e293b;      /* Slate border */
+  --card: rgba(22, 30, 45, 0.82); /* Semi-transparent for glassmorphism */
+  --card2: #0f172a;
+  --primary: #38bdf8;     /* more vibrant sky blue */
+  --accent: #7dd3fc;
+  --nav-bg: #0f172a;      /* Darker nav background for contrast */
+  --nav-text: #f1f5f9;
+  --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -4px rgba(0, 0, 0, 0.3);
+  --shadow2: 0 4px 6px -1px rgba(0, 0, 0, 0.2), 0 2px 4px -2px rgba(0, 0, 0, 0.2);
+}

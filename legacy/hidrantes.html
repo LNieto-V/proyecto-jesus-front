@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Hidrantes</title>
+  <link rel="stylesheet" href="./css/styles.css"/>
+</head>
+<body>
+<header class="navbar">
+  <div class="brand"><div class="brand-badge">E</div><div>ESSMAR • SIGVI</div></div>
+  <nav class="nav-links">
+    <a href="./index.html">🏠 Inicio</a>
+    <a href="./presiones_nuevo.html">🧭 Registrar presión</a>
+    <a href="./dashboard.html">📊 Dashboard</a>
+    <button id="themeToggle" class="btn">🌙 Oscuro</button>
+  </nav>
+</header>
+
+<main class="container">
+  <div class="grid2">
+    <div class="card">
+      <h3>🚰 Registrar hidrante</h3>
+      <div class="field"><label>Código interno</label><input id="internal_code" placeholder="Ej: H-100"/></div>
+      <div class="field"><label>Nombre común</label><input id="common_name" placeholder="Ej: Parque Central"/></div>
+      <div class="field"><label>Dirección</label><input id="address" placeholder="Ej: Cra 5 #..." /></div>
+      <div class="field"><label>Sector</label><input id="sector" placeholder="Ej: Centro" /></div>
+      <div class="grid2" style="grid-template-columns:1fr 1fr">
+        <div class="field"><label>Lat</label><input id="lat"/></div>
+        <div class="field"><label>Lng</label><input id="lng"/></div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn" id="btnGps">📍 Tomar GPS</button>
+        <button class="btn-primary" id="btnSave">Guardar</button>
+      </div>
+      <div id="notice" class="notice" style="display:none;margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <h3>Listado</h3>
+      <div class="field"><label>Buscar</label><input id="q" placeholder="código, nombre o dirección"/></div>
+      <button class="btn" id="btnLoad" style="margin-top:10px">Cargar</button>
+      <div style="overflow:auto;margin-top:10px">
+        <table class="table">
+          <thead><tr><th>ID</th><th>Código</th><th>Nombre</th><th>Sector</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="./js/config.js"></script>
+<script src="./js/theme.js"></script>
+<script src="./js/api.js"></script>
+<script>
+const notice = document.getElementById("notice");
+const show = (msg)=>{ notice.style.display="block"; notice.textContent=msg; };
+
+btnGps.addEventListener("click", ()=>{
+  if(!navigator.geolocation){ show("Geolocalización no soportada."); return; }
+  navigator.geolocation.getCurrentPosition((pos)=>{
+    lat.value = pos.coords.latitude.toFixed(6);
+    lng.value = pos.coords.longitude.toFixed(6);
+    show("✅ GPS capturado.");
+  }, ()=> show("❌ No se pudo obtener GPS."));
+});
+
+btnSave.addEventListener("click", async ()=>{
+  const payload = {
+    internal_code: internal_code.value.trim(),
+    common_name: common_name.value.trim(),
+    address: address.value.trim(),
+    sector: sector.value.trim() || null,
+    lat: lat.value ? Number(lat.value) : null,
+    lng: lng.value ? Number(lng.value) : null
+  };
+  if(!payload.internal_code || !payload.common_name || !payload.address){
+    show("Completa código, nombre y dirección.");
+    return;
+  }
+  try{
+    await apiPost("/hydrants", payload);
+    show("✅ Hidrante guardado.");
+    load();
+  }catch(err){
+    console.error(err);
+    show("❌ Error guardando hidrante.");
+  }
+});
+
+async function load(){
+  const params = new URLSearchParams();
+  if(q.value.trim()) params.set("q", q.value.trim());
+  const data = await apiGet("/hydrants?" + params.toString());
+  tbody.innerHTML = "";
+  data.forEach(h => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${h.id}</td><td>${h.internal_code}</td><td>${h.common_name}</td><td>${h.sector || ""}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+btnLoad.addEventListener("click", load);
+load();
+</script>
+</body>
+</html>

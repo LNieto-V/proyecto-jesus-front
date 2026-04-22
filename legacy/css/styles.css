@@ -1,0 +1,95 @@
+:root{
+  --bg:#f5f1e6;
+  --text:#0f172a;
+  --muted:rgba(15,23,42,.65);
+  --stroke:rgba(15,23,42,.12);
+  --card:rgba(255,255,255,.82);
+  --card2:rgba(255,255,255,.6);
+  --primary:#2563eb;
+  --accent:#0ea5e9;
+  --shadow:0 18px 50px rgba(2,6,23,.14);
+  --shadow2:0 10px 26px rgba(2,6,23,.10);
+  --radius:18px;
+  --radius2:14px;
+}
+body.dark{
+  --bg:#0b1220;
+  --text:#f9fafb;
+  --muted:rgba(249,250,251,.70);
+  --stroke:rgba(249,250,251,.14);
+  --card:rgba(17,24,39,.72);
+  --card2:rgba(17,24,39,.55);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+  color:var(--text);
+  background:
+    radial-gradient(1200px 700px at 15% 10%, rgba(37,99,235,.14), transparent 60%),
+    radial-gradient(1000px 650px at 85% 20%, rgba(14,165,233,.12), transparent 60%),
+    var(--bg);
+}
+.navbar{
+  position:sticky; top:0; z-index:20;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:12px 16px; background:rgba(255,255,255,.55);
+  border-bottom:1px solid var(--stroke); backdrop-filter:blur(10px);
+}
+body.dark .navbar{background:rgba(17,24,39,.55)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:1000}
+.brand-badge{
+  width:34px;height:34px;border-radius:12px;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--primary),var(--accent));color:white;font-weight:1000;
+}
+.nav-links{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.nav-links a,.btn{
+  padding:8px 12px;border-radius:12px;border:1px solid var(--stroke);
+  background:var(--card2);color:var(--text);font-weight:800;text-decoration:none;cursor:pointer;
+}
+.btn-primary{
+  padding:10px 14px;border-radius:12px;border:none;cursor:pointer;
+  background:linear-gradient(135deg,var(--primary),var(--accent));color:white;font-weight:900;
+}
+.container{width:min(1100px,92vw);margin:18px auto 40px;display:grid;gap:14px}
+.hero{width:min(1050px,92vw);margin:0 auto;padding:70px 14px 40px;display:grid;gap:16px}
+.hero h1{
+  margin:0;font-size:clamp(34px,5vw,54px);line-height:1.05;
+  background:linear-gradient(90deg,var(--primary),var(--accent));
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+.hero p,.small{color:var(--muted)}
+.hero-cards,.grid2,.kpi-grid{display:grid;gap:12px}
+.hero-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid2{grid-template-columns:1.1fr .9fr}
+.kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:900px){.hero-cards,.grid2{grid-template-columns:1fr}}
+@media (max-width:920px){.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.kpi-grid{grid-template-columns:1fr}}
+.card{
+  background:var(--card);border:1px solid var(--stroke);
+  border-radius:var(--radius);padding:16px;box-shadow:var(--shadow2);
+}
+.field{display:grid;gap:6px}
+label{font-weight:900;font-size:12px;color:var(--muted)}
+input,textarea,select{
+  width:100%;padding:12px;border-radius:14px;border:1px solid var(--stroke);
+  background:rgba(255,255,255,.86);color:var(--text);
+}
+body.dark input,body.dark textarea,body.dark select{background:rgba(0,0,0,.18)}
+textarea{min-height:110px;resize:vertical}
+.notice{padding:10px 12px;border-radius:14px;border:1px solid var(--stroke);background:rgba(14,165,233,.10)}
+.kpi-title{color:var(--muted);font-weight:900;font-size:12px}
+.kpi-value{font-size:26px;font-weight:1000;margin-top:6px}
+.badge{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;
+  font-size:12px;font-weight:1000;border:1px solid var(--stroke);background:rgba(37,99,235,.10)
+}
+.table{width:100%;border-collapse:separate;border-spacing:0 10px}
+.table th{font-size:12px;color:var(--muted);text-align:left;padding:6px 10px}
+.table td{background:rgba(255,255,255,.55);border:1px solid var(--stroke);padding:10px}
+body.dark .table td{background:rgba(0,0,0,.18)}
+.table tr td:first-child{border-radius:14px 0 0 14px}
+.table tr td:last-child{border-radius:0 14px 14px 0}
+.map{height:420px;border-radius:18px;border:1px solid var(--stroke);overflow:hidden}
+.footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 0 20px}

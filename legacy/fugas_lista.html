@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Fugas</title>
+  <link rel="stylesheet" href="./css/styles.css"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+</head>
+<body>
+<header class="navbar">
+  <div class="brand"><div class="brand-badge">E</div><div>ESSMAR • SIGVI</div></div>
+  <nav class="nav-links">
+    <a href="./index.html">🏠 Inicio</a>
+    <a href="./fugas_nuevo.html">➕ Registrar fuga</a>
+    <a href="./dashboard.html">📊 Dashboard</a>
+    <button id="themeToggle" class="btn">🌙 Oscuro</button>
+  </nav>
+</header>
+
+<main class="container">
+  <div class="card">
+    <h3>📍 Fugas registradas</h3>
+    <div class="grid2" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+      <div class="field"><label>Estado</label>
+        <select id="status">
+          <option value="">Todos</option>
+          <option>REPORTADA</option><option>EN_PROCESO</option><option>ATENDIDA</option><option>CERRADA</option>
+        </select>
+      </div>
+      <div class="field"><label>Sector</label><input id="sector" placeholder="Ej: San Juan"/></div>
+      <div class="field"><label>Buscar</label><input id="q" placeholder="OT, persona o dirección"/></div>
+      <div class="field" style="align-self:end;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn" id="btnLoad">Aplicar</button>
+        <a class="btn" id="btnExport" target="_blank">⬇️ Excel</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Mapa</h3>
+      <div id="map" class="map"></div>
+    </div>
+    <div class="card">
+      <h3>Listado</h3>
+      <div style="overflow:auto">
+        <table class="table">
+          <thead><tr><th>ID</th><th>OT</th><th>Sector</th><th>Estado</th><th>Dirección</th><th>Acción</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div id="notice" class="notice" style="display:none;margin-top:12px"></div>
+    </div>
+  </div>
+</main>
+
+<script src="./js/config.js"></script>
+<script src="./js/theme.js"></script>
+<script src="./js/api.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+const notice = document.getElementById("notice");
+const show = (msg)=>{ notice.style.display="block"; notice.textContent=msg; };
+const map = L.map("map").setView([11.24, -74.20], 12);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
+const markerLayer = L.layerGroup().addTo(map);
+
+async function load(){
+  const params = new URLSearchParams();
+  if(status.value) params.set("status", status.value);
+  if(sector.value.trim()) params.set("sector", sector.value.trim());
+  if(q.value.trim()) params.set("q", q.value.trim());
+  const data = await apiGet("/leaks?" + params.toString());
+
+  btnExport.href = ((window.__ESSMAR_CONFIG__ && window.__ESSMAR_CONFIG__.API_BASE_URL) || "http://127.0.0.1:8000") + "/leaks/export/xlsx";
+
+  tbody.innerHTML = "";
+  markerLayer.clearLayers();
+
+  data.forEach(l => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${l.id}</td>
+      <td>${l.work_order || ""}</td>
+      <td>${l.sector || ""}</td>
+      <td><span class="badge">${l.status}</span></td>
+      <td>${l.address}</td>
+      <td>
+        <select data-id="${l.id}" class="statusSel">
+          <option ${l.status==="REPORTADA"?"selected":""}>REPORTADA</option>
+          <option ${l.status==="EN_PROCESO"?"selected":""}>EN_PROCESO</option>
+          <option ${l.status==="ATENDIDA"?"selected":""}>ATENDIDA</option>
+          <option ${l.status==="CERRADA"?"selected":""}>CERRADA</option>
+        </select>
+      </td>
+    `;
+    tbody.appendChild(tr);
+    if(l.lat != null && l.lng != null){
+      const m = L.circleMarker([l.lat, l.lng], { radius: 8, color: "#ef4444" }).addTo(markerLayer);
+      m.bindPopup(`<b>Fuga #${l.id}</b><br>${l.address}<br><b>Estado:</b> ${l.status}`);
+    }
+  });
+
+  document.querySelectorAll(".statusSel").forEach(sel => {
+    sel.addEventListener("change", async (e)=>{
+      const id = e.target.dataset.id;
+      try{
+        await apiPatch(`/leaks/${id}/status`, { status: e.target.value });
+        show("✅ Estado actualizado.");
+      }catch(err){
+        console.error(err);
+        show("❌ No se pudo actualizar.");
+      }
+    });
+  });
+}
+
+btnLoad.addEventListener("click", load);
+load();
+</script>
+</body>
+</html>

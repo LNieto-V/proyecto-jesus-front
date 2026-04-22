@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Registrar fuga</title>
+  <link rel="stylesheet" href="./css/styles.css"/>
+</head>
+<body>
+<header class="navbar">
+  <div class="brand"><div class="brand-badge">E</div><div>ESSMAR • SIGVI</div></div>
+  <nav class="nav-links">
+    <a href="./index.html">🏠 Inicio</a>
+    <a href="./fugas_lista.html">📍 Fugas</a>
+    <a href="./dashboard.html">📊 Dashboard</a>
+    <button id="themeToggle" class="btn">🌙 Oscuro</button>
+  </nav>
+</header>
+
+<main class="container">
+  <div class="grid2">
+    <div class="card">
+      <h3>➕ Registrar fuga</h3>
+      <div class="field"><label>OT</label><input id="work_order" placeholder="Ej: OT-12345"/></div>
+      <div class="field"><label>Nombre de quien reporta</label><input id="reporter_name" placeholder="Ej: Juan Pérez"/></div>
+      <div class="field"><label>Teléfono</label><input id="reporter_phone" placeholder="Ej: 3001234567"/></div>
+      <div class="field"><label>Dirección</label><input id="address" placeholder="Ej: Calle 10 # 5-20"/></div>
+      <div class="field"><label>Sector</label><input id="sector" placeholder="Ej: San Juan"/></div>
+      <div class="grid2" style="grid-template-columns:1fr 1fr">
+        <div class="field"><label>Latitud</label><input id="lat"/></div>
+        <div class="field"><label>Longitud</label><input id="lng"/></div>
+      </div>
+      <div class="field"><label>Foto (opcional)</label><input id="photo" type="file" accept="image/*"/></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn" id="btnGps">📍 Tomar GPS</button>
+        <button class="btn-primary" id="btnSave">Guardar</button>
+        <button class="btn" id="btnSync">🔄 Sincronizar</button>
+      </div>
+      <div id="notice" class="notice" style="display:none;margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <h3>WhatsApp / Chatbot (demo)</h3>
+      <div class="small">Formato:</div>
+      <pre class="small">FUGA; nombre=Juan Perez; direccion=Calle 10; sector=Centro; lat=11.24; lng=-74.20; ot=OT-123</pre>
+      <div class="small">Endpoint: /integrations/whatsapp/webhook</div>
+    </div>
+  </div>
+</main>
+
+<script src="./js/config.js"></script>
+<script src="./js/theme.js"></script>
+<script src="./js/api.js"></script>
+<script src="./js/offline.js"></script>
+<script src="./js/app.js"></script>
+<script>
+const notice = document.getElementById("notice");
+const show = (msg)=>{ notice.style.display="block"; notice.textContent=msg; };
+
+btnGps.addEventListener("click", ()=>{
+  if(!navigator.geolocation){ show("Geolocalización no soportada."); return; }
+  navigator.geolocation.getCurrentPosition((pos)=>{
+    lat.value = pos.coords.latitude.toFixed(6);
+    lng.value = pos.coords.longitude.toFixed(6);
+    show("✅ GPS capturado.");
+  }, ()=> show("❌ No se pudo obtener GPS."));
+});
+
+btnSync.addEventListener("click", ()=> syncOffline(notice));
+
+btnSave.addEventListener("click", async ()=>{
+  const payload = {
+    work_order: work_order.value.trim() || null,
+    reporter_name: reporter_name.value.trim(),
+    reporter_phone: reporter_phone.value.trim() || null,
+    address: address.value.trim(),
+    sector: sector.value.trim() || null,
+    lat: lat.value ? Number(lat.value) : null,
+    lng: lng.value ? Number(lng.value) : null,
+    status: "REPORTADA",
+    source: navigator.onLine ? "WEB" : "OFFLINE"
+  };
+  if(!payload.reporter_name || !payload.address){
+    show("Completa nombre y dirección.");
+    return;
+  }
+  const photo = document.getElementById("photo").files[0] || null;
+  if(!navigator.onLine){
+    await offlineAdd({ type:"LEAK", payload });
+    show("📶 Sin internet. Guardado offline.");
+    return;
+  }
+  try{
+    const created = await apiPost("/leaks", payload);
+    if(photo){
+      await apiUpload(`/leaks/${created.id}/photo`, photo, "photo");
+    }
+    show(`✅ Fuga registrada (ID ${created.id}).`);
+  }catch(err){
+    console.error(err);
+    await offlineAdd({ type:"LEAK", payload });
+    show("❌ Error enviando. Guardado offline.");
+  }
+});
+</script>
+</body>
+</html>

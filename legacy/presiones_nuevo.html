@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Registrar presión</title>
+  <link rel="stylesheet" href="./css/styles.css"/>
+</head>
+<body>
+<header class="navbar">
+  <div class="brand"><div class="brand-badge">E</div><div>ESSMAR • SIGVI</div></div>
+  <nav class="nav-links">
+    <a href="./index.html">🏠 Inicio</a>
+    <a href="./hidrantes.html">🚰 Hidrantes</a>
+    <a href="./dashboard.html">📊 Dashboard</a>
+    <button id="themeToggle" class="btn">🌙 Oscuro</button>
+  </nav>
+</header>
+
+<main class="container">
+  <div class="grid2">
+    <div class="card">
+      <h3>🧭 Registrar medición de presión</h3>
+      <div class="field"><label>Buscar hidrante</label><input id="hydrant_q" placeholder="Ej: H-100 o Parque"/></div>
+      <button class="btn" id="btnSearch" style="margin-top:10px">Buscar</button>
+      <div class="field" style="margin-top:12px"><label>Hidrante seleccionado</label><select id="hydrant_id"></select></div>
+      <div class="grid2" style="grid-template-columns:1fr 1fr">
+        <div class="field"><label>Valor de presión</label><input id="value" placeholder="Ej: 35"/></div>
+        <div class="field"><label>Usuario</label><input id="user_name" placeholder="Ej: Operario 1"/></div>
+      </div>
+      <div class="field"><label>Fecha y hora</label><input id="measured_at" type="datetime-local"/></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn-primary" id="btnSave">Guardar</button>
+        <a class="btn" id="btnExport" target="_blank">⬇️ Excel</a>
+        <button class="btn" id="btnSync">🔄 Sincronizar</button>
+      </div>
+      <div id="notice" class="notice" style="display:none;margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <h3>WhatsApp / Chatbot (demo)</h3>
+      <pre class="small">PRESION; hidrante=H-100; valor=35; usuario=Operario 1; fecha=2026-02-10T10:00:00</pre>
+      <div class="small">Endpoint: /integrations/whatsapp/webhook</div>
+    </div>
+  </div>
+</main>
+
+<script src="./js/config.js"></script>
+<script src="./js/theme.js"></script>
+<script src="./js/api.js"></script>
+<script src="./js/offline.js"></script>
+<script src="./js/app.js"></script>
+<script>
+const notice = document.getElementById("notice");
+const show = (msg)=>{ notice.style.display="block"; notice.textContent=msg; };
+function nowLocalDT(){
+  const d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0,16);
+}
+measured_at.value = nowLocalDT();
+
+async function searchHydrants(){
+  const params = new URLSearchParams();
+  if(hydrant_q.value.trim()) params.set("q", hydrant_q.value.trim());
+  const hs = await apiGet("/hydrants?" + params.toString());
+  hydrant_id.innerHTML = "";
+  hs.forEach(h => {
+    const opt = document.createElement("option");
+    opt.value = h.id;
+    opt.textContent = `${h.internal_code} • ${h.common_name} • ${h.sector || ""}`;
+    hydrant_id.appendChild(opt);
+  });
+  if(!hs.length){
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "No hay hidrantes registrados";
+    hydrant_id.appendChild(opt);
+  }
+}
+btnSearch.addEventListener("click", searchHydrants);
+searchHydrants();
+
+btnSync.addEventListener("click", ()=> syncOffline(notice));
+
+btnSave.addEventListener("click", async ()=>{
+  const payload = {
+    hydrant_id: hydrant_id.value ? Number(hydrant_id.value) : null,
+    value: value.value ? Number(value.value) : null,
+    user_name: user_name.value.trim(),
+    measured_at: new Date(measured_at.value).toISOString(),
+    source: navigator.onLine ? "WEB" : "OFFLINE"
+  };
+  if(!payload.hydrant_id || payload.value == null || !payload.user_name){
+    show("Completa hidrante, valor y usuario.");
+    return;
+  }
+  if(!navigator.onLine){
+    await offlineAdd({ type:"PRESSURE", payload });
+    show("📶 Sin internet. Guardado offline.");
+    return;
+  }
+  try{
+    const created = await apiPost("/pressures", payload);
+    show(`✅ Medición registrada (ID ${created.id}).`);
+  }catch(err){
+    console.error(err);
+    await offlineAdd({ type:"PRESSURE", payload });
+    show("❌ Error enviando. Guardado offline.");
+  }
+});
+
+btnExport.href = ((window.__ESSMAR_CONFIG__ && window.__ESSMAR_CONFIG__.API_BASE_URL) || "http://127.0.0.1:8000") + "/pressures/export/xlsx";
+</script>
+</body>
+</html>
